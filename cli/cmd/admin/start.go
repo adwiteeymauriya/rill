@@ -242,16 +242,21 @@ func StartCmd(ch *cmdutil.Helper) *cobra.Command {
 				aiClient = ai.NewNoop()
 			}
 
-			// Init AssetsBucket handle
-			var clientOpts []option.ClientOption
-			if conf.AssetsBucketGoogleCredentialsJSON != "" {
-				clientOpts = append(clientOpts, option.WithCredentialsJSON([]byte(conf.AssetsBucketGoogleCredentialsJSON)))
+			// Init AssetsBucket handle (only if configured)
+			var assetsBucket *storage.BucketHandle
+			if conf.AssetsBucket != "" {
+				var clientOpts []option.ClientOption
+				if conf.AssetsBucketGoogleCredentialsJSON != "" {
+					clientOpts = append(clientOpts, option.WithCredentialsJSON([]byte(conf.AssetsBucketGoogleCredentialsJSON)))
+				}
+				storageClient, err := storage.NewClient(cmd.Context(), clientOpts...)
+				if err != nil {
+					logger.Fatal("failed to create assets bucket handle", zap.Error(err))
+				}
+				assetsBucket = storageClient.Bucket(conf.AssetsBucket)
+			} else {
+				logger.Warn("Assets bucket not configured, file uploads will be disabled")
 			}
-			storageClient, err := storage.NewClient(cmd.Context(), clientOpts...)
-			if err != nil {
-				logger.Fatal("failed to create assets bucket handle", zap.Error(err))
-			}
-			assetsBucket := storageClient.Bucket(conf.AssetsBucket)
 
 			// Parse metrics project name
 			var metricsProjectOrg, metricsProjectName string

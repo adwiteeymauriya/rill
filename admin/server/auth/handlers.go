@@ -152,6 +152,12 @@ func (a *Authenticator) authLogin(w http.ResponseWriter, r *http.Request) {
 // authStart stores the state and redirect URL in a cookie, then redirects the user to
 // authStart on the canonical domain.
 func (a *Authenticator) authStart(w http.ResponseWriter, r *http.Request, signup bool) {
+	// Check if OIDC is configured
+	if !a.IsOIDCConfigured() {
+		http.Error(w, "OIDC authentication is not configured", http.StatusServiceUnavailable)
+		return
+	}
+
 	// Generate random state for CSRF
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
@@ -221,6 +227,12 @@ func (a *Authenticator) authStart(w http.ResponseWriter, r *http.Request, signup
 // That handler sets the actual auth cookie and performs the final redirect back to the UI
 // (either to the saved redirect location or to the frontend root).
 func (a *Authenticator) authLoginCallback(w http.ResponseWriter, r *http.Request) {
+	// Check if OIDC is configured
+	if !a.IsOIDCConfigured() {
+		http.Error(w, "OIDC authentication is not configured", http.StatusServiceUnavailable)
+		return
+	}
+
 	// Get auth cookie
 	sess := a.cookies.Get(r, cookieName)
 

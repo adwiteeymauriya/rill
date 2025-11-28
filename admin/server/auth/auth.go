@@ -37,7 +37,21 @@ type Authenticator struct {
 }
 
 // NewAuthenticator creates an Authenticator.
+// If AuthDomain is empty, the authenticator will be created without OIDC support (auth endpoints will return errors).
 func NewAuthenticator(logger *zap.Logger, adm *admin.Service, cookieStore *cookies.Store, opts *AuthenticatorOptions) (*Authenticator, error) {
+	a := &Authenticator{
+		logger:  logger,
+		admin:   adm,
+		cookies: cookieStore,
+		opts:    opts,
+	}
+
+	// If no auth domain is configured, skip OIDC setup (local dev without Auth0)
+	if opts.AuthDomain == "" {
+		logger.Warn("Auth domain not configured, OIDC authentication will be disabled")
+		return a, nil
+	}
+
 	oidcProvider, err := oidc.NewProvider(context.Background(), "https://"+opts.AuthDomain+"/")
 	if err != nil {
 		return nil, err
@@ -51,14 +65,13 @@ func NewAuthenticator(logger *zap.Logger, adm *admin.Service, cookieStore *cooki
 		Scopes:       []string{oidc.ScopeOpenID, "email", "profile"},
 	}
 
-	a := &Authenticator{
-		logger:  logger,
-		admin:   adm,
-		cookies: cookieStore,
-		opts:    opts,
-		oidc:    oidcProvider,
-		oauth2:  oauth2Config,
-	}
+	a.oidc = oidcProvider
+	a.oauth2 = oauth2Config
 
 	return a, nil
+}
+
+// IsOIDCConfigured returns true if OIDC authentication is configured.
+func (a *Authenticator) IsOIDCConfigured() bool {
+	return a.oidc != nil
 }

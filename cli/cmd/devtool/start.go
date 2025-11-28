@@ -33,7 +33,7 @@ const (
 	minGoVersion   = "1.24"
 	minNodeVersion = "18"
 	stateDirLocal  = "dev-project"
-	rillGitRemote  = "https://github.com/rilldata/rill.git"
+	rillGitRemote  = "https://github.com/adwiteeymauriya/rill.git"
 )
 
 var (
